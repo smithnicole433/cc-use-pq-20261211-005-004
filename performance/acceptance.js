@@ -6,6 +6,7 @@ import { Store } from '../editions/store.js';
 import { seed } from '../editions/demo.js';
 import { build } from './build.js';
 import { browserProcess, handset, sample } from './device.js';
+import { transitionScenario } from './transition.js';
 
 async function openTab(page, title) {
   await page.getByRole('button', { name: title, exact: true }).click();
@@ -126,9 +127,36 @@ try {
   assert.deepEqual(split.editions, single.editions);
   assert.deepEqual(split.difference, single.difference);
   assert.deepEqual(split.frozen, single.frozen);
+
+  const transitionSplit = await transitionScenario(browser, 'split');
+  const transitionSingle = await transitionScenario(browser, 'single');
+  for (const run of [transitionSplit, transitionSingle]) {
+    for (const point of run.profile) {
+      assert.ok(point.cls <= 0.05, run.mode + ' ' + point.stage + ' CLS=' + point.cls);
+    }
+  }
+  assert.ok(transitionSplit.profile[0].scripts.body <= 9500);
+  assert.ok(transitionSplit.profile[0].data.body < 1900);
+  assert.ok(transitionSplit.profile[0].scripts.body * 1.45 < transitionSingle.profile[0].scripts.body);
+  assert.deepEqual(transitionSplit.outcomes.editions, transitionSingle.outcomes.editions);
+  assert.deepEqual(transitionSplit.outcomes.frozen1, transitionSingle.outcomes.frozen1);
+  assert.deepEqual(transitionSplit.outcomes.frozen2, transitionSingle.outcomes.frozen2);
+  assert.deepEqual(transitionSplit.outcomes.frozen3, transitionSingle.outcomes.frozen3);
+  assert.deepEqual(transitionSplit.outcomes.diff12, transitionSingle.outcomes.diff12);
+  assert.deepEqual(transitionSplit.outcomes.diff23, transitionSingle.outcomes.diff23);
+  assert.deepEqual(transitionSplit.outcomes.supplyTerm4, transitionSingle.outcomes.supplyTerm4);
+  assert.deepEqual(transitionSplit.outcomes.settlements, transitionSingle.outcomes.settlements);
+  assert.deepEqual(transitionSplit.outcomes.candidates, transitionSingle.outcomes.candidates);
+
   console.log(JSON.stringify({
     chromium: browser.version(),
     sameOutcomes: true,
+    transitionSameOutcomes: true,
+    transitionInitial: {
+      splitScript: transitionSplit.profile[0].scripts.body,
+      singleScript: transitionSingle.profile[0].scripts.body,
+      plansBody: transitionSplit.profile[0].data.body
+    },
     editions: split.editions,
     profile: { split: split.profile, single: single.profile }
   }, null, 2));

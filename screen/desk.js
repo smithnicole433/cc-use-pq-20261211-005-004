@@ -14,6 +14,7 @@ let pending;
 
 const panels = {
   curriculum: ['培养安排', () => import('./views/curriculum.js')],
+  transition: ['停招过渡', () => import('./views/transition.js')],
   allocation: ['资源占用', () => import('./views/allocation.js')],
   review: ['签署发布', () => import('./views/review.js')],
   editions: ['发布历史', () => import('./views/history.js')]
@@ -38,7 +39,8 @@ async function loadDirectory(after = '') {
       const item = el('li');
       const link = button(plan.id, () => selectPlan(plan.id, true));
       link.dataset.plan = plan.id;
-      link.append(el('small', plan.title + ' · ' + (plan.edition ? '发布版 ' + plan.edition : '候选')));
+      link.append(el('small', plan.title + ' · ' + (plan.edition ? '发布版 ' + plan.edition : '候选')
+        + (plan.transition ? ' · 停招过渡' : '')));
       item.append(link);
       return item;
     }));
@@ -61,7 +63,8 @@ function renderOverview(plan) {
   title.tabIndex = -1;
   const notices = el('div', undefined, 'facts');
   notices.append(
-    el('span', '当前候选 v' + plan.version + ' · ' + plan.entrants + ' 人', 'fact'),
+    el('span', '当前候选 v' + plan.version + ' · '
+      + (plan.transition ? '停招过渡 · 新生 0 人' : plan.entrants + ' 人'), 'fact'),
     el('span', plan.degreePassed ? '培养条件满足' : '培养问题 ' + plan.degreeIssues + ' 项', 'fact'),
     el('span', plan.capacityPassed ? '资源条件满足' : '资源超额 ' + plan.capacityIssues + ' 项', 'fact'));
   const tabs = el('nav', undefined, 'tabs');

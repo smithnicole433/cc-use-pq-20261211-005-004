@@ -53,6 +53,8 @@ function planView(store, id, view, entry, query) {
     case 'curriculum': return store.curriculum(id);
     case 'allocation': return store.allocation(id);
     case 'review': return store.review(id);
+    case 'transition': return store.transition(id);
+    case 'settlements': return store.settlements(id);
     case 'editions': return store.history(id);
     case 'activity': return store.activity(id, queryNumber(query, 'before'));
     case 'compare': return store.difference(id, queryNumber(query, 'before'), queryNumber(query, 'after'));

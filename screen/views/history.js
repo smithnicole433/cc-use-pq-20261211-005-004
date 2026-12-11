@@ -1,17 +1,50 @@
 import { button, chooser, el, labeled, listing } from '../elements.js';
 
+function transitionEditionLines(plan) {
+  const lines = ['新生招生 ' + plan.entrants + ' 人（停招过渡） · 基于发布版 ' + plan.baseEdition];
+  for (const group of plan.groups) {
+    lines.push('人群 ' + group.id + ' · ' + group.size + ' 人：已修 '
+      + group.completed.map(row => row.course + '@' + row.term).join('、')
+      + '；续修 ' + group.continuing.map(row => row.course + '@' + row.term).join('、')
+      + '；补修 ' + group.remedial.map(row => row.course + '@' + row.term).join('、'));
+  }
+  return lines;
+}
+
 function renderEdition(snapshot) {
   const { plan, note, stamp, audit } = snapshot;
   const pane = el('div');
   pane.append(el('h3', '版本 ' + plan.edition + ' · ' + plan.title),
-    el('p', note + ' · ' + stamp, 'muted'),
-    listing([
-      '招生 ' + plan.entrants + ' 人',
-      '基础 ' + audit.degree.foundationCredits + ' 学分',
+    el('p', note + ' · ' + stamp, 'muted'));
+  if (plan.mode === 'transition') {
+    pane.append(listing([
       ...Object.values(plan.signatures).map(signature => signature.note),
-      ...plan.offerings.map(row => row.course + ' · 第 ' + row.term + ' 学期')
+      ...transitionEditionLines(plan)
     ]));
+    return pane;
+  }
+  pane.append(listing([
+    '招生 ' + plan.entrants + ' 人',
+    '基础 ' + audit.degree.foundationCredits + ' 学分',
+    ...Object.values(plan.signatures).map(signature => signature.note),
+    ...plan.offerings.map(row => row.course + ' · 第 ' + row.term + ' 学期')
+  ]));
   return pane;
+}
+
+function renderTransitionDelta(delta) {
+  const block = el('div');
+  const side = delta.transition?.after ?? delta.transition?.before;
+  if (!side) return block;
+  block.append(el('h3', '停招过渡人群'));
+  const lines = ['新生招生 ' + side.entrants + ' 人 · 基于发布版 ' + side.baseEdition];
+  for (const group of side.groups) {
+    lines.push('人群 ' + group.id + ' · ' + group.size + ' 人：已修 ' + group.completed.length
+      + ' 门；续修 ' + group.continuing.map(row => row.course + ' 第' + row.term + '学期').join('、')
+      + (group.remedial.length ? '；补修 ' + group.remedial.map(row => row.course + ' 第' + row.term + '学期').join('、') : ''));
+  }
+  block.append(listing(lines));
+  return block;
 }
 
 function renderCompare(delta) {
@@ -22,6 +55,7 @@ function renderCompare(delta) {
       '基础学分 ' + delta.foundation.before + ' → ' + delta.foundation.after,
       ...delta.offerings.map(row => row.course + ' · ' + (row.before ?? '未安排') + ' → ' + (row.after ?? '未安排'))
     ]));
+  panel.append(renderTransitionDelta(delta));
   if (delta.resources.length) {
     panel.append(el('h3', '资源使用差异'), listing(delta.resources.map(row =>
       row.pool + ' · 第 ' + row.term + ' 学期 · ' + row.before + 'h → ' + row.after + 'h')));
@@ -34,7 +68,8 @@ function activityView(context) {
   const activityList = el('div');
   const notice = el('p', '', 'muted');
   let cursor;
-  const labels = { create: '登记候选', revise: '更新候选', sign: '签署审阅', publish: '发布' };
+  const labels = { create: '登记候选', revise: '更新候选', sign: '签署审阅', publish: '发布',
+    transition: '登记停招过渡', settle: '阶段核销' };
   const more = button('读取候选操作', async () => {
     more.disabled = true;
     notice.textContent = '正在读取';
@@ -85,7 +120,8 @@ export async function render(context) {
   for (const version of versions) {
     const row = el('li');
     row.append(button('版本 ' + version.edition, () => show('editions/' + version.edition, renderEdition)),
-      el('span', ' ' + version.title + ' · ' + version.entrants + ' 人'));
+      el('span', ' ' + version.title + ' · ' + version.entrants + ' 人'
+        + (version.mode === 'transition' ? ' · 停招过渡' : '')));
     versionsList.append(row);
   }
   pane.append(versionsList);

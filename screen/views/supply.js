@@ -23,7 +23,8 @@ export async function render(context) {
       if (turn !== version || chosen !== selection || !context.active()) return;
       details.replaceChildren(el('h3', data.budget.title),
         data.offerings.length ? listing(data.offerings.map(group => group.title + ' · ' + group.sections
-          + ' 个班 · ' + group.hours + 'h · ' + group.entries.map(item => item.program + ' ' + item.entrants + ' 人').join('、')))
+          + ' 个班 · ' + group.hours + 'h · ' + group.entries.map(item => item.program + ' ' + item.entrants + ' 人'
+            + (item.group ? '（人群 ' + item.group + '）' : '')).join('、')))
           : el('p', '此资源暂无已生效的开课占用', 'muted'));
     } catch (error) {
       if (turn === version && chosen === selection && context.active()) {
@@ -50,7 +51,10 @@ export async function render(context) {
       }
       programs.append(el('h3', '本学期生效方案'),
         data.portfolio.length ? listing(data.portfolio.map(plan => plan.id + ' · 版本 ' + plan.edition
-          + ' · ' + plan.entrants + ' 人 · ' + plan.departments.join('、')))
+          + ' · ' + plan.entrants + ' 人'
+          + (plan.mode === 'transition' && plan.groups?.length
+            ? ' · 停招人群 ' + plan.groups.map(group => group.id + ' ' + group.entrants).join('、') : '')
+          + ' · ' + plan.departments.join('、')))
           : el('p', '本学期暂无生效方案', 'muted'));
       notice.textContent = '第 ' + data.term + ' 学期';
     } catch (error) {

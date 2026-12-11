@@ -56,10 +56,44 @@ function issueText(issue, names) {
   }
 }
 
+function transitionIssueText(issue, names) {
+  const course = names.get(issue.course);
+  const prerequisite = names.get(issue.prerequisite);
+  if (issue.code === 'TRANSITION_PREREQ_GAP') {
+    return '人群 ' + issue.group + '：' + course + ' 缺少先修 ' + prerequisite;
+  }
+  if (issue.code === 'TRANSITION_PREREQ_ORDER') {
+    return '人群 ' + issue.group + '：' + course + ' 的先修 ' + prerequisite + ' 学期顺序不满足';
+  }
+  if (issue.code === 'TRANSITION_TERM_CREDITS') {
+    return '人群 ' + issue.group + ' 第 ' + issue.term + ' 学期 ' + issue.credits + ' 学分超过 12 上限';
+  }
+  return issue.code;
+}
+
 export async function render(context) {
   const data = await context.get('curriculum');
   const names = new Map(data.catalog.map(course => [course.id, course.title]));
   const pane = el('section', undefined, 'pane');
+
+  if (data.mode === 'transition') {
+    pane.append(el('h3', '培养安排'),
+      el('p', '当前候选为停招过渡方案，新生招生登记为 0；各在读人群的逐组收尾闭环请打开「停招过渡」页签核验。', 'muted'));
+    if (data.evidence.length) {
+      const issues = listing(data.evidence.map(issue => transitionIssueText(issue, names)));
+      issues.classList.add('problem');
+      pane.append(issues);
+    } else {
+      pane.append(el('p', '逐组先修链路与学期学分核验通过。', 'muted'));
+    }
+    const future = el('details');
+    future.append(el('summary', '起草后续年度改版候选'));
+    future.append(editor(data.catalog, data.basePlan, (_, value) =>
+      context.submit('revise', value, data.version)));
+    pane.append(future);
+    return pane;
+  }
+
   pane.append(el('h3', '培养安排'), el('p', '基础覆盖 ' + data.foundationCredits + ' 学分 · ' + data.foundations.join('、')));
   if (data.evidence.length) {
     const issues = listing(data.evidence.map(issue => issueText(issue, names)));

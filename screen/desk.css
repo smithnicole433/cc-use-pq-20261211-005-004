@@ -35,6 +35,19 @@ button:disabled { opacity: .55; cursor: progress; }
 label { display: block; font-size: .9rem; }
 label > input, label > select { display: block; width: 100%; }
 .term-row { display: grid; grid-template-columns: minmax(0,2fr) minmax(56px,1fr) auto; gap: 8px; align-items: end; margin-block: 8px; }
+.group-card { min-width: 0; margin-block: 10px; padding: 10px; border: 1px solid #ded4c0; border-radius: 8px; background: #fdfbf6; }
+.group-card h4 { margin: 0 0 8px; font-size: .98rem; }
+.group-head { display: grid; grid-template-columns: minmax(0,1fr) minmax(84px,110px) auto; gap: 8px; align-items: end; }
+.course-block { margin-top: 10px; min-width: 0; }
+.block-title { margin: 0 0 6px; font-size: .85rem; font-weight: 700; color: #4a4159; }
+.course-row { display: grid; grid-template-columns: minmax(0,1fr) minmax(56px,84px) auto; gap: 8px; align-items: end; margin-bottom: 8px; }
+.course-row label { min-width: 0; }
+.course-block > button { margin-top: 2px; }
+.stage-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; padding: 9px 0; border-bottom: 1px solid #ece2d7; }
+.stage-row:last-child { border-bottom: 0; }
+.stage-done { color: #2f6b46; font-weight: 700; }
+.stage-status { flex-basis: 100%; margin: 0; }
+.badge { display: inline-block; padding: 1px 8px; border-radius: 999px; font-size: .78rem; background: #efe7f7; color: #4e3b71; }
 .actions { display: flex; flex-wrap: wrap; gap: 8px; }
 section.details { padding-top: 8px; }
 output { display: block; font-size: .88rem; min-height: 1.4em; }

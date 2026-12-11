@@ -1,4 +1,5 @@
 import { terms, departmentNames } from '../curriculum/catalog.js';
+import { planDemandUnits } from './demand.js';
 
 const teachers = [
   ['math', 44, 20],
@@ -23,20 +24,27 @@ export function capacityCalendar() {
   ]);
 }
 
-function groupedOfferings(programs, catalog) {
+function compareEntries(left, right) {
+  return left.program.localeCompare(right.program, 'en')
+    || String(left.group ?? '').localeCompare(String(right.group ?? ''), 'en');
+}
+
+export function groupedDemand(units, catalog) {
   const groups = new Map();
-  for (const program of programs) {
-    for (const { course: id, term } of program.offerings) {
-      const course = catalog.byId(id);
-      const key = [term, id, course.shareable ? 'shared' : program.id].join('/');
-      if (!groups.has(key)) {
-        groups.set(key, { course, term, entries: [] });
-      }
-      groups.get(key).entries.push({ program: program.id, entrants: program.entrants });
+  for (const unit of units) {
+    const course = catalog.byId(unit.course);
+    const key = [unit.term, unit.course, course.shareable ? 'shared' : unit.owner].join('/');
+    if (!groups.has(key)) {
+      groups.set(key, { course, term: unit.term, entries: [] });
     }
+    groups.get(key).entries.push({
+      program: unit.owner,
+      ...(unit.group ? { group: unit.group } : {}),
+      entrants: unit.entrants
+    });
   }
   return [...groups.values()].map(({ course, term, entries }) => {
-    entries.sort((left, right) => left.program.localeCompare(right.program, 'en'));
+    entries.sort(compareEntries);
     const entrants = entries.reduce((total, member) => total + member.entrants, 0);
     const sections = Math.ceil(entrants / course.seats);
     return {
@@ -56,6 +64,11 @@ function groupedOfferings(programs, catalog) {
      || left.entries[0].program.localeCompare(right.entries[0].program, 'en'));
 }
 
+function groupedOfferings(programs, catalog) {
+  const units = programs.flatMap(program => planDemandUnits(program, new Set()));
+  return groupedDemand(units, catalog);
+}
+
 function budgetKey(type, id, term) {
   return [type, id, term].join('/');
 }
@@ -65,15 +78,15 @@ function recordUsage(rows, group, type, id, hours) {
   budget.hours += hours;
   budget.uses.push({
     course: group.course, sections: group.sections, hours,
-    members: group.entries.map(entry => entry.program)
+    members: [...new Set(group.entries.map(entry => entry.program))]
   });
 }
 
-export function resourceAudit(programs, catalog) {
+export function resourceAuditUnits(units, catalog) {
   const rooms = new Map(capacityCalendar().map(entry => [
     budgetKey(entry.type, entry.id, entry.term), { ...entry, hours: 0, uses: [] }
   ]));
-  const offerings = groupedOfferings(programs, catalog);
+  const offerings = groupedDemand(units, catalog);
   for (const group of offerings) {
     recordUsage(rooms, group, 'teacher', group.department, group.teachingHours);
     if (group.lab) recordUsage(rooms, group, 'lab', group.lab, group.labHours);
@@ -88,6 +101,10 @@ export function resourceAudit(programs, catalog) {
     demand: row.hours, available: row.available, excess: -row.remaining
   }));
   return { offerings, budgets, overbooked, passed: overbooked.length === 0 };
+}
+
+export function resourceAudit(programs, catalog) {
+  return resourceAuditUnits(programs.flatMap(program => planDemandUnits(program, new Set())), catalog);
 }
 
 function demandKey(row) {
